@@ -1,37 +1,47 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Analytics } from '@vercel/analytics/react';
 import ErrorBoundary from './components/effects/ErrorBoundary';
-
-// Desktop Pages
 import { Layout as DesktopLayout } from './components/layout/Layout';
+import { RouteFallback, SitePreloader } from './components/layout/SitePreloader';
 
-// Lazy load routes
-const HomeDesktop = lazy(() => import('./pages/Home').then(module => ({ default: module.Home })));
-const AboutDesktop = lazy(() => import('./pages/About').then(module => ({ default: module.About })));
-const ExperienceDesktop = lazy(() => import('./pages/Experience').then(module => ({ default: module.Experience })));
-const HobbiesDesktop = lazy(() => import('./pages/Hobbies').then(module => ({ default: module.Hobbies })));
-const FunGamesDesktop = lazy(() => import('./pages/FunGames').then(module => ({ default: module.FunGames })));
-const ContactDesktop = lazy(() => import('./pages/Contact').then(module => ({ default: module.Contact })));
-const QuoteDesktop = lazy(() => import('./pages/Quote').then(module => ({ default: module.Quote })));
-const ProjectDesktop = lazy(() => import('./pages/Project').then(module => ({ default: module.Project })));
-const AdminMessages = lazy(() => import('./pages/AdminMessages').then(module => ({ default: module.AdminMessages })));
+const pageLoaders = {
+  home: () => import('./pages/Home'),
+  about: () => import('./pages/About'),
+  experience: () => import('./pages/Experience'),
+  hobbies: () => import('./pages/Hobbies'),
+  funGames: () => import('./pages/FunGames'),
+  contact: () => import('./pages/Contact'),
+  quote: () => import('./pages/Quote'),
+  project: () => import('./pages/Project'),
+  admin: () => import('./pages/AdminMessages'),
+  contactSection: () => import('./components/sections/ContactSection'),
+  quoteSection: () => import('./components/sections/QuoteSection'),
+  aboutSection: () => import('./components/sections/AboutSection'),
+  photoGallery: () => import('./components/sections/PhotoGallery'),
+  aiAssistant: () => import('./components/assistant/AIAssistant'),
+};
 
-// Shared Sections for Full Home Page
-const ContactSection = lazy(() => import('./components/sections/ContactSection').then(module => ({ default: module.ContactSection })));
-const QuoteSection = lazy(() => import('./components/sections/QuoteSection').then(module => ({ default: module.QuoteSection })));
-const AboutSection = lazy(() => import('./components/sections/AboutSection').then(module => ({ default: module.AboutSection })));
-const PhotoGallery = lazy(() => import('./components/sections/PhotoGallery').then(module => ({ default: module.PhotoGallery })));
+const ALL_PRELOADERS = Object.values(pageLoaders);
 
-const LoadingScreen = () => (
-  <div className="flex items-center justify-center min-h-screen w-full bg-white">
-    <div className="w-8 h-8 border-4 border-black border-t-transparent rounded-full animate-spin"></div>
-  </div>
-);
+const HomeDesktop = lazy(() => pageLoaders.home().then((m) => ({ default: m.Home })));
+const AboutDesktop = lazy(() => pageLoaders.about().then((m) => ({ default: m.About })));
+const ExperienceDesktop = lazy(() => pageLoaders.experience().then((m) => ({ default: m.Experience })));
+const HobbiesDesktop = lazy(() => pageLoaders.hobbies().then((m) => ({ default: m.Hobbies })));
+const FunGamesDesktop = lazy(() => pageLoaders.funGames().then((m) => ({ default: m.FunGames })));
+const ContactDesktop = lazy(() => pageLoaders.contact().then((m) => ({ default: m.Contact })));
+const QuoteDesktop = lazy(() => pageLoaders.quote().then((m) => ({ default: m.Quote })));
+const ProjectDesktop = lazy(() => pageLoaders.project().then((m) => ({ default: m.Project })));
+const AdminMessages = lazy(() => pageLoaders.admin().then((m) => ({ default: m.AdminMessages })));
+
+const ContactSection = lazy(() => pageLoaders.contactSection().then((m) => ({ default: m.ContactSection })));
+const QuoteSection = lazy(() => pageLoaders.quoteSection().then((m) => ({ default: m.QuoteSection })));
+const AboutSection = lazy(() => pageLoaders.aboutSection().then((m) => ({ default: m.AboutSection })));
+const PhotoGallery = lazy(() => pageLoaders.photoGallery().then((m) => ({ default: m.PhotoGallery })));
 
 const FullHomePageDesktop = () => (
-  <Suspense fallback={<LoadingScreen />}>
+  <Suspense fallback={<RouteFallback />}>
     <HomeDesktop />
     <PhotoGallery />
     <QuoteSection />
@@ -42,10 +52,18 @@ const FullHomePageDesktop = () => (
 );
 
 export default function App() {
+  const [isPreloaded, setIsPreloaded] = useState(false);
+
   return (
     <ErrorBoundary>
+      {!isPreloaded && (
+        <SitePreloader
+          loaders={ALL_PRELOADERS}
+          onComplete={() => setIsPreloaded(true)}
+        />
+      )}
       <BrowserRouter>
-        <Suspense fallback={<LoadingScreen />}>
+        <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<DesktopLayout />}>
               <Route index element={<FullHomePageDesktop />} />
